@@ -274,7 +274,11 @@ export function Dashboard({ section = "overview", calendarDate }: { section?: Se
   }
   async function createPayment(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setSaving("payment"); setError(null); try { const payment = await authenticatedRequest<Payment>("/api/payments", { method: "POST", body: JSON.stringify({ projectId: paymentProjectId, description: paymentDescription, paymentType, status: paymentStatus, amount: Number(paymentAmount), dueDate: paymentDueDate }) }); setPayments((current) => [...current, payment].sort((a, b) => a.dueDate.localeCompare(b.dueDate))); setPaymentDescription(""); setPaymentAmount(""); setPaymentDueDate(""); } catch (cause) { setError(message(cause, "Nao foi possivel criar a cobranca.")); } finally { setSaving(null); } }
   async function createRoom(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setSaving("room"); setError(null); try { const room = await authenticatedRequest<Room>("/api/rooms", { method: "POST", body: JSON.stringify({ title: roomTitle, projectUrl: roomUrl } satisfies CreateRoomRequest) }); setRooms((current) => [room, ...current]); setRoomTitle(""); setRoomUrl(""); } catch (cause) { setError(message(cause, "Nao foi possivel criar a sala.")); } finally { setSaving(null); } }
-  async function markPaid(id: string) { try { const payment = await authenticatedRequest<Payment>(`/api/payments/${id}/mark-paid`, { method: "PATCH" }); setPayments((current) => current.map((item) => item.id === id ? payment : item)); } catch (cause) { setError(message(cause, "Nao foi possivel atualizar o pagamento.")); } }
+  async function markPaid(id: string, receivedDate: string) {
+    const payment = await authenticatedRequest<Payment>(`/api/payments/${id}/mark-paid`, { method: "PATCH", body: JSON.stringify({ receivedDate }) });
+    setPayments(current => current.map(item => item.id === id ? payment : item));
+    if (dashboardSnapshot) dashboardSnapshot.payments = dashboardSnapshot.payments.map(item => item.id === id ? payment : item);
+  }
   function deleteRoom(room: Room) {
     setConfirmation({
       title: "Apagar sala?",
