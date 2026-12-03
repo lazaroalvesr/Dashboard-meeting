@@ -1,10 +1,11 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import type { Payment, PaymentStatus, PaymentType, Project } from "@/features/portfolio/portfolio.types";
 import { BrazilianDateField } from "@/features/rooms/components/brazilian-date-field";
 import { CustomSelect } from "@/features/rooms/components/custom-select";
+import { PaymentReceivedModal } from "./payment-received-modal";
 import { paymentReceivedDate } from "@/features/portfolio/payment-dates";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -15,7 +16,7 @@ type FinancePageProps = {
   projects: Project[];
   payments: Payment[];
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  onMarkPaid: (id: string) => void;
+  onMarkPaid: (id: string, receivedDate: string) => Promise<void>;
   paymentProjectId: string;
   setPaymentProjectId: (value: string) => void;
   description: string;
@@ -32,6 +33,7 @@ type FinancePageProps = {
 };
 
 export function FinancePageV3(props: FinancePageProps) {
+  const [receivingPayment, setReceivingPayment] = useState<Payment | null>(null);
   const received = props.payments.filter((payment) => payment.status === "PAID").reduce((sum, payment) => sum + Number(payment.amount), 0);
   const pending = props.payments.filter((payment) => payment.status !== "PAID" && payment.status !== "CANCELLED").reduce((sum, payment) => sum + Number(payment.amount), 0);
 
@@ -65,13 +67,14 @@ export function FinancePageV3(props: FinancePageProps) {
                 <p className="text-sm font-bold text-[#282930]">{money.format(payment.amount)}</p>
               </div>
               <div className="col-span-2 flex justify-end sm:col-span-1">
-                {!["PAID", "CANCELLED"].includes(payment.status) ? <button className="rounded-xl bg-[#20212a] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#353640]" onClick={() => props.onMarkPaid(payment.id)} type="button">Marcar pago</button> : null}
+                {!["PAID", "CANCELLED"].includes(payment.status) ? <button className="rounded-xl bg-[#20212a] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#353640]" onClick={() => setReceivingPayment(payment)} type="button">Marcar pago</button> : null}
               </div>
             </article>
           ))}
         </div>
       </section>
     </div>
+    {receivingPayment && <PaymentReceivedModal payment={receivingPayment} onClose={() => setReceivingPayment(null)} onConfirm={props.onMarkPaid} />}
   </section>;
 }
 
