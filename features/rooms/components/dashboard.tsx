@@ -17,6 +17,7 @@ import { EditProfileModal } from "@/features/rooms/components/account-settings-m
 import { ProspectingPage } from "@/features/prospecting/components/prospecting-page";
 import { CalendarPage } from "@/features/calendar/calendar-page";
 import { MiniCalendar } from "@/features/calendar/mini-calendar";
+import { paymentPeriodDate, receivedInMonth as calculateReceivedInMonth } from "@/features/portfolio/payment-dates";
 
 import type { CreateRoomRequest, Room, RoomStatus } from "../room.types";
 
@@ -457,7 +458,7 @@ export function SalesOverview({ account, clients, onRefresh, projects, payments,
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
   };
   const previousMonthKey = monthKeyOffset(-1);
-  const receivedInMonth = (monthKey: string) => payments.filter((payment) => payment.status === "PAID" && payment.dueDate.startsWith(monthKey)).reduce((sum, payment) => sum + Number(payment.amount), 0);
+  const receivedInMonth = (monthKey: string) => calculateReceivedInMonth(payments, monthKey);
   const billedInMonth = (monthKey: string) => payments.filter((payment) => payment.status !== "CANCELLED" && payment.dueDate.startsWith(monthKey)).reduce((sum, payment) => sum + Number(payment.amount), 0);
   const pendingInMonth = (monthKey: string) => payments.filter((payment) => payment.status !== "PAID" && payment.status !== "CANCELLED" && payment.dueDate.startsWith(monthKey)).reduce((sum, payment) => sum + Number(payment.amount), 0);
 
@@ -497,7 +498,7 @@ export function SalesOverview({ account, clients, onRefresh, projects, payments,
   }
   const topClients = [...clientTotals.values()].sort((a, b) => b.total - a.total).slice(0, 3);
 
-  const recentPayments = [...payments].filter((payment) => belongsToSelectedMonth(payment.dueDate)).sort((first, second) => second.dueDate.localeCompare(first.dueDate)).slice(0, 5);
+  const recentPayments = [...payments].filter((payment) => belongsToSelectedMonth(paymentPeriodDate(payment))).sort((first, second) => paymentPeriodDate(second).localeCompare(paymentPeriodDate(first))).slice(0, 5);
   const [searchMounted, setSearchMounted] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -599,12 +600,12 @@ export function SalesOverview({ account, clients, onRefresh, projects, payments,
         </div>
         <div className="border-t border-[#f0eeea]">
           <div className="hidden grid-cols-[minmax(0,1.4fr)_110px_110px_90px_44px] gap-4 px-5 py-2 text-[10px] font-bold uppercase tracking-widest text-[#a19d95] sm:grid">
-            <span>Cliente / descrição</span><span>Vencimento</span><span>Valor</span><span>Status</span><span className="text-right">Ação</span>
+            <span>Cliente / descrição</span><span>Recebido / vence</span><span>Valor</span><span>Status</span><span className="text-right">Ação</span>
           </div>
           {recentPayments.length === 0 ? <p className="px-5 py-8 text-center text-sm text-[#98948d]">As cobranças aparecerão aqui quando você cadastrá-las.</p> : recentPayments.map((payment) => (
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#f1efeb] px-5 py-3.5 last:border-0 sm:grid-cols-[minmax(0,1.4fr)_110px_110px_90px_44px]" key={payment.id}>
               <div className="min-w-0"><p className="truncate text-sm font-semibold text-[#282930]">{payment.description}</p><p className="mt-1 truncate text-xs text-[#8c8881]">{payment.clientName}</p></div>
-              <span className="hidden text-xs text-[#89857e] sm:block">{formatDate(payment.dueDate)}</span>
+              <span className="hidden text-xs text-[#89857e] sm:block">{formatDate(paymentPeriodDate(payment))}</span>
               <b className="hidden text-sm text-[#292a30] sm:block">{money.format(payment.amount)}</b>
               <span className={`hidden text-xs font-semibold sm:block ${paymentStatusColors[payment.status]}`}>{paymentStatuses[payment.status]}</span>
               <Link className="hidden justify-self-end text-[#a19d95] transition hover:text-[#202126] sm:block" href="/dashboard/finance" title="Ver cobrança">•••</Link>
